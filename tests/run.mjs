@@ -4,7 +4,7 @@
 import { blobSource } from '../src/byte-source.js';
 import { loadModel } from '../src/model-loader.js';
 import { writeStl } from '../src/stl-writer.js';
-import { openPackage, writePackageWithTransforms, setBuildTransforms } from '../src/threemf-package.js';
+import { openPackage, writePackageWithTransforms, setBuildTransforms, weldSoup } from '../src/threemf-package.js';
 import { mul12, axisAngle, rotationBetween, apply12, translation12, fromColumn4, toColumn4 } from '../src/transform.js';
 import { analyzeOverhangs, OVERHANG } from '../src/overhang.js';
 import { suggestOrientations } from '../src/orientation.js';
@@ -231,6 +231,27 @@ await test('3MF mesh edit: cutting a part rewrites only its mesh, keeps paint an
   const bottomPainted = [...back.faceState].filter((s) => s === 2).length;
   assert(bottomPainted >= 2, 'bottom paint kept ' + bottomPainted);
   assert(findHoles(back.positions, back.indices).some((h) => h.kind === 'hole' && near(h.radius, 1, 0.02)), 'the new hole is there');
+});
+
+await test('3MF add part: a new part joins a component object and its slicer settings, everything else kept', async () => {
+  const bytes = orcaStyle3mf();
+  const before = await loadModel(src(bytes), 'a.3mf');
+  const o = before.objects[0];
+  const b = boxMesh(4, 4, 4, 1, 1, 0);
+  const pkg = openPackage(bytes);
+  const out = writePackageWithTransforms(pkg, new Map(), [], [{ objectId: /** @type {number} */ (o.objectId), name: 'Support fins', positions: b.positions, indices: b.indices }]);
+  const back = await loadModel(src(out), 'b.3mf');
+  const ob = back.objects[0];
+  assert(ob.partCount === o.partCount + 1, 'one more part');
+  const added = back.parts[ob.firstPart + ob.partCount - 1];
+  assert(added.name === 'Support fins' && added.faceCount === 12, 'added part ' + added.name + ' ' + added.faceCount);
+  const after = openPackage(out);
+  for (const [k, v] of pkg.entries) {
+    if (/\.model$|model_settings\.config$/.test(k)) continue;
+    assert(after.entries.get(k)?.length === v.length, 'kept ' + k);
+  }
+  const w = weldSoup(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]));
+  assert(w.positions.length === 12 && w.indices.join() === '0,1,2,1,3,2', 'weld');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

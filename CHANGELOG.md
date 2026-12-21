@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-21)
+
+- `threemf-package.js`: `addParts` adds new parts (support fins, bed pads) to objects built from components, as
+  OrcaSlicer, Snapmaker Orca and Bambu Studio write them, and lists them in `model_settings.config` so they show as
+  their own parts in the slicer. `writePackageWithTransforms` takes them as a fourth argument. `weldSoup` turns a
+  triangle soup into shared vertices.
+
 ## 0.3.1 (2026-12-21)
 
 - holes: holes on one axis with a gap between them (hinge knuckles) are now separate holes instead of one
