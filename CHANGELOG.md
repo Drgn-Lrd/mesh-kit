@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- New: `holes.js` finds round holes and pins in triangle meshes (axis, diameter, length, how far round, tilt, and whether the hole is already a teardrop, flat top or diamond).
+- New: `hole-fix.js` builds teardrop, flat-top, diamond and round cutters, and checks which hole ends open to air.
+- New: `csg.js` cuts shapes out of a part with Manifold (WebAssembly) and reports which old triangle each new one came from.
+- New: `model-edit.js` swaps one part's mesh in a loaded model, carrying paint across.
+- `threemf-package.js` can replace part meshes in a 3MF, keeping every surviving triangle's attributes, and updates the face counts in `model_settings.config`.
+- `overhang.js`: a degree of tolerance at the limit, short bridges and hidden faces between parts are no longer overhangs, sideways hole faces get their own class.
+- `threemf-reader.js` records where each part's mesh lives (`part.source`).
+- `lib/manifold.js` and `lib/manifold.wasm`: Manifold 4.0.0 (Apache-2.0).
+
 ## 0.2.0 (2026-12-21)
 
 - `threemf-reader.js` reads build plates from Orca / Bambu `model_settings.config` (`model.plates`) and the bed size from `printable_area` (`model.bed`), and records each object's build object id.

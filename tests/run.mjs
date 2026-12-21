@@ -11,6 +11,11 @@ import { suggestOrientations } from '../src/orientation.js';
 import { SUBDIV } from '../src/model-data.js';
 import { boxMesh, tMesh, orcaStyle3mf, twoPlate3mf } from './fixtures.js';
 import { plateShift } from '../src/plates.js';
+import { findHoles } from '../src/holes.js';
+import { cutPart, loadManifold } from '../src/csg.js';
+import { holeCutter, openEnds, holeOutline } from '../src/hole-fix.js';
+import { replacePart } from '../src/model-edit.js';
+import { invert12, transformPositions } from '../src/transform.js';
 
 let failed = 0;
 let passed = 0;
@@ -143,6 +148,73 @@ await test('3MF plates: objects are grouped by plate and each plate maps onto th
   assert(s1.fromGrid && s1.dx === -324 && s1.dy === -0, 'plate 2 shift ' + JSON.stringify(s1));
   const odd = plateShift(1, 2, m.bed, { min: [1000, 0, 0], max: [1020, 10, 5] });
   assert(!odd.fromGrid && odd.dx === 135 - 1010, 'fallback centers ' + JSON.stringify(odd));
+});
+
+
+/** A 20 x 10 x 10 block with a round 3 mm hole through it along X, made with Manifold. */
+async function blockWithHole() {
+  const w = await loadManifold();
+  const block = w.Manifold.cube([20, 10, 10]);
+  const cyl = w.Manifold.cylinder(30, 1.5, 1.5, 48).rotate([0, 90, 0]).translate([-5, 5, 5]);
+  const r = block.subtract(cyl);
+  const mesh = r.getMesh();
+  const out = { positions: new Float32Array(mesh.vertProperties), indices: new Uint32Array(mesh.triVerts) };
+  block.delete(); cyl.delete(); r.delete();
+  return out;
+}
+
+await test('holes: a sideways 3 mm hole is found, measured and seen as open at both ends', async () => {
+  const { positions, indices } = await blockWithHole();
+  const hs = findHoles(positions, indices);
+  assert(hs.length === 1, 'one hole ' + hs.length);
+  const h = hs[0];
+  assert(h.kind === 'hole' && near(h.radius, 1.5, 0.01) && near(h.tilt, 90, 0.5) && near(h.length, 20, 0.01) && !h.shaped, JSON.stringify({ ...h, faces: h.faces.length }));
+  const ends = openEnds(positions, indices, h);
+  assert(ends[0] && ends[1], 'open ends ' + ends);
+});
+
+await test('hole fix: a teardrop cut keeps the mesh watertight and reads back as shaped, pointing up', async () => {
+  const { positions, indices } = await blockWithHole();
+  const h = findHoles(positions, indices)[0];
+  const res = await cutPart(positions, indices, (w) => [holeCutter(w, h, { shape: 'teardrop', radius: h.radius, up: [0, 0, 1], openEnds: [true, true] })]);
+  const expected = 20 * 1.5 ** 2 * (1 - Math.PI / 4); // the point above the circle (a square corner less a quarter circle), times length
+  assert(res.removedVolume > expected * 0.9 && res.removedVolume < expected * 1.1, 'removed ' + res.removedVolume + ' vs ' + expected);
+  const again = findHoles(res.positions, res.indices)[0];
+  assert(again && again.shaped && again.pointsTo && again.pointsTo[2] > 0.9, 'shaped and pointing up ' + JSON.stringify(again?.pointsTo));
+  assert(res.source.some((s) => s < 0) && res.source.some((s) => s >= 0), 'old and new faces tracked');
+  const out = holeOutline('flatTop', 1);
+  assert(Math.max(...out.map((p) => p[1])) <= 1 + 1e-9, 'flat top stays within the circle height');
+});
+
+await test('3MF mesh edit: cutting a part rewrites only its mesh, keeps paint and updates face counts', async () => {
+  const bytes = orcaStyle3mf();
+  const m = await loadModel(src(bytes), 'box.3mf');
+  const p = m.parts[0];
+  assert(p.source && p.source.path === '3D/Objects/object_1.model' && p.source.objectId === 1 && p.source.whole, 'part source ' + JSON.stringify(p.source));
+  const pos = m.positions.slice(p.firstVertex * 3, (p.firstVertex + p.vertexCount) * 3);
+  const idx = m.indices.slice(p.firstFace * 3, (p.firstFace + p.faceCount) * 3);
+  // a 2 mm round hole along X through the 20 x 10 x 5 box, at its middle (box sits at 128,128,2.5 in the file)
+  const hole = { kind: 'hole', axis: [1, 0, 0], center: [138, 133, 5], radius: 1, length: 20, coverage: 360, fitError: 0, faces: [], tilt: 90, shaped: false, pointsTo: null };
+  const res = await cutPart(pos, idx, (w) => [holeCutter(w, /** @type {any} */ (hole), { shape: 'round', radius: 1, up: [0, 0, 1], openEnds: [true, true] })]);
+  const m2 = replacePart(m, 0, res.positions, res.indices, res.source);
+  const p2 = m2.parts[0];
+  const local = transformPositions(invert12(p2.source.matrix), m2.positions, p2.firstVertex, p2.firstVertex + p2.vertexCount);
+  const lidx = m2.indices.slice(p2.firstFace * 3, (p2.firstFace + p2.faceCount) * 3);
+  const out = writePackageWithTransforms(openPackage(bytes), new Map(), [{ path: p2.source.path, objectId: p2.source.objectId, positions: local, indices: lidx, source: res.source }]);
+  const pkg = openPackage(bytes), pkg2 = openPackage(out);
+  for (const [name, data] of pkg.entries) {
+    if (name === '3D/Objects/object_1.model' || name === 'Metadata/model_settings.config') continue;
+    const d2 = pkg2.entries.get(name);
+    assert(d2 && d2.length === data.length && d2.every((b, i) => b === data[i]), 'unchanged ' + name);
+  }
+  const back = await loadModel(src(out), 'b.3mf');
+  assert(back.stats.faces === m2.stats.faces, 'face count ' + back.stats.faces + ' vs ' + m2.stats.faces);
+  let worst = 0;
+  for (let i = 0; i < m2.positions.length; i++) worst = Math.max(worst, Math.abs(m2.positions[i] - back.positions[i]));
+  assert(worst < 1e-4, 'positions ' + worst);
+  const bottomPainted = [...back.faceState].filter((s) => s === 2).length;
+  assert(bottomPainted >= 2, 'bottom paint kept ' + bottomPainted);
+  assert(findHoles(back.positions, back.indices).some((h) => h.kind === 'hole' && near(h.radius, 1, 0.02)), 'the new hole is there');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
