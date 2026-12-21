@@ -9,7 +9,8 @@ import { mul12, axisAngle, rotationBetween, apply12, translation12, fromColumn4,
 import { analyzeOverhangs, OVERHANG } from '../src/overhang.js';
 import { suggestOrientations } from '../src/orientation.js';
 import { SUBDIV } from '../src/model-data.js';
-import { boxMesh, tMesh, orcaStyle3mf } from './fixtures.js';
+import { boxMesh, tMesh, orcaStyle3mf, twoPlate3mf } from './fixtures.js';
+import { plateShift } from '../src/plates.js';
 
 let failed = 0;
 let passed = 0;
@@ -129,6 +130,19 @@ await test('orientation: the T is best on its side (no overhang, most bed contac
   // The fixture is two overlapping boxes, so the post's hidden top face (100 mm2) counts as overhang when flipped.
   assert(flipped && near(flipped.overArea, 100, 1e-2) && near(flipped.bedArea, 300, 1e-2), 'flipped ' + flipped?.overArea);
   assert(c.indexOf(upright) > c.indexOf(flipped), 'upright ranks below flipped');
+});
+
+
+await test('3MF plates: objects are grouped by plate and each plate maps onto the bed', async () => {
+  const m = await loadModel(src(twoPlate3mf()), 'plates.3mf');
+  assert(m.bed && m.bed.x === 270 && m.bed.y === 270, 'bed ' + JSON.stringify(m.bed));
+  assert(m.plates && m.plates.length === 2, 'two plates ' + JSON.stringify(m.plates));
+  assert(m.plates[0].name === 'Bases' && m.plates[0].objects.join() === '0', 'plate 1 ' + JSON.stringify(m.plates[0]));
+  assert(m.plates[1].objects.join() === '1,2', 'plate 2 ' + JSON.stringify(m.plates[1]));
+  const s1 = plateShift(1, 2, m.bed, { min: [374, 60, 0], max: [494, 210, 5] });
+  assert(s1.fromGrid && s1.dx === -324 && s1.dy === -0, 'plate 2 shift ' + JSON.stringify(s1));
+  const odd = plateShift(1, 2, m.bed, { min: [1000, 0, 0], max: [1020, 10, 5] });
+  assert(!odd.fromGrid && odd.dx === 135 - 1010, 'fallback centers ' + JSON.stringify(odd));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

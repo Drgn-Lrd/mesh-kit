@@ -26,6 +26,7 @@ tool is moved to the new release, so one site can't break the other by surprise.
 | `transform.js` | 3MF 12-value transforms, rotations, three.js conversion |
 | `overhang.js` | Per-face overhang angle and class for a given limit |
 | `orientation.js` | Suggests which side should face the bed |
+| `plates.js` | Where each build plate of a multi-plate project sits, so one plate can be shown on the bed |
 | `round-trip-check.js` | Compares a model with the same model read back from an export |
 | `save-file.js` | Hands a generated file to the user |
 | `theme.css` | The shared look: parchment light mode, near-black and brushed steel dark mode |
