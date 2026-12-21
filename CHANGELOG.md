@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-21)
+
+- holes: holes on one axis with a gap between them (hinge knuckles) are now separate holes instead of one
+  long hole, so each gets its own cutter and nothing between them is cut. They share a `line` number, with
+  `segment` and `segments` giving each one's place on the line.
+
 ## 0.3.0 (2026-12-21)
 
 - New: `holes.js` finds round holes and pins in triangle meshes (axis, diameter, length, how far round, tilt, and whether the hole is already a teardrop, flat top or diamond).

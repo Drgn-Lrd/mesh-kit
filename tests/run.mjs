@@ -173,6 +173,22 @@ await test('holes: a sideways 3 mm hole is found, measured and seen as open at b
   assert(ends[0] && ends[1], 'open ends ' + ends);
 });
 
+await test('holes: hinge knuckles on one axis are separate holes that share a line', async () => {
+  const w = await loadManifold();
+  const a = w.Manifold.cube([6, 10, 10]);
+  const b = w.Manifold.cube([6, 10, 10]).translate([10, 0, 0]);
+  const c = w.Manifold.cube([6, 10, 10]).translate([20, 0, 0]);
+  const knuckles = a.add(b).add(c);
+  const cyl = w.Manifold.cylinder(40, 1, 1, 48).rotate([0, 90, 0]).translate([-5, 5, 5]);
+  const r = knuckles.subtract(cyl);
+  const mesh = r.getMesh();
+  const hs = findHoles(new Float32Array(mesh.vertProperties), new Uint32Array(mesh.triVerts)).filter((h) => h.kind === 'hole');
+  [a, b, c, knuckles, cyl, r].forEach((x) => x.delete());
+  assert(hs.length === 3, 'three holes ' + hs.length);
+  assert(hs.every((h) => near(h.length, 6, 0.01) && h.line === hs[0].line && h.segments === 3), JSON.stringify(hs.map((h) => [h.length, h.line, h.segment, h.segments])));
+  assert(hs.map((h) => h.segment).sort().join() === '0,1,2', 'segments');
+});
+
 await test('hole fix: a teardrop cut keeps the mesh watertight and reads back as shaped, pointing up', async () => {
   const { positions, indices } = await blockWithHole();
   const h = findHoles(positions, indices)[0];
