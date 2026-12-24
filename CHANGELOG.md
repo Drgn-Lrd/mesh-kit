@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 (2026-12-24)
+
+- `holes.js`: holes cut with a flat top and lead-in chamfers are found again afterward. Seeds now start from the
+  longest bent edges, so a hole's long wall facets claim the wall before a chamfer's short facets can, and two halves
+  of one wall that a cut left unjoined are joined back into one hole.
+
 ## 0.6.1 (2026-12-24)
 
 - `fits.js`: `findJoints` also finds a pin that is a separate shell of the same mesh (print-in-place models saved as

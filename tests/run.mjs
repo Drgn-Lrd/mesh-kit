@@ -317,6 +317,20 @@ await test('bottom edges: a sharp box gets a 0.4 mm stepped chamfer, and a round
   assert(!ch.round, 'a chamfer is not a round ' + JSON.stringify(ch));
 });
 
+await test('holes: a short sideways hole is still found after a flat top and lead-in chamfers', async () => {
+  const w = await loadManifold();
+  for (const lead of [0.3, 0.4]) {
+    const box = w.Manifold.cube([20, 3.8, 20]).subtract(w.Manifold.cylinder(12, 1, 1, 48).rotate([90, 0, 0]).translate([10, 11, 10]));
+    const { positions, indices } = meshOf(box);
+    box.delete();
+    const h = findHoles(positions, indices).filter((x) => x.kind === 'hole');
+    const ends = openEnds(positions, indices, h[0]);
+    const r = await cutPart(positions, indices, (wm) => [holeCutter(wm, h[0], { shape: 'flatTop', radius: 1.05, up: [0, 0, 1], openEnds: ends }), ...leadInCutters(wm, h[0], { size: lead, openEnds: ends, radius: 1.05 })]);
+    const again = findHoles(r.positions, r.indices).filter((x) => x.kind === 'hole');
+    assert(again.length === 1 && near(again[0].radius, 1.05, 0.02) && again[0].shaped, `lead ${lead}: ` + JSON.stringify(again.map((x) => [x.radius, x.coverage])));
+  }
+});
+
 await test('fits: a pin in a hole of another part, chamfered pin tip, widened hole', async () => {
   const w = await loadManifold();
   // part A: a 20x20x6 block with a 6.4 mm hole straight through; part B: a 6 mm pin standing in it
