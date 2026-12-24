@@ -95,9 +95,10 @@ export function fitOfGap(gap, gaps) {
  */
 
 /**
- * Pins that sit inside holes of another part: the same axis, overlapping
- * along it, and the pin smaller than the hole. These print together, so the
- * gap between them decides whether the joint breaks free or fuses.
+ * Pins that sit inside holes: the same axis, overlapping along it, and the
+ * pin smaller than the hole. The pin may be another part or a separate shell
+ * of the same mesh (a print-in-place model saved as one body). These print
+ * together, so the gap between them decides whether the joint breaks free.
  * @param {PlacedFeature[]} pins
  * @param {PlacedFeature[]} holes
  * @returns {Joint[]}
@@ -107,7 +108,6 @@ export function findJoints(pins, holes) {
   const out = [];
   for (const p of pins) {
     for (const h of holes) {
-      if (p.part === h.part) continue;
       const a = h.hole.axis, b = p.hole.axis;
       const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       if (Math.abs(dot) < 0.995) continue;
@@ -172,9 +172,10 @@ export function pinTipCutters(wasm, pin, o) {
  * @param {Hole} hole in the part's coordinates
  * @param {number} radius new radius
  * @param {boolean[]} openEnds ends that open to air (the cutter runs past them)
+ * @param {number} [keep] radius left uncut in the middle (a pin sitting in the hole)
  * @returns {any}
  */
-export function widenCutter(wasm, hole, radius, openEnds) {
+export function widenCutter(wasm, hole, radius, openEnds, keep = 0) {
   const { Manifold } = wasm;
   const ext = 0.6;
   const e0 = openEnds[0] ? ext : 0;
@@ -188,10 +189,27 @@ export function widenCutter(wasm, hole, radius, openEnds) {
   for (let k = 0; k < 3; k++) x[k] /= xl;
   const y = [a[1] * x[2] - a[2] * x[1], a[2] * x[0] - a[0] * x[2], a[0] * x[1] - a[1] * x[0]];
   const start = hole.center.map((c, k) => c - (hole.length / 2 + e0) * a[k]);
-  const cyl = Manifold.cylinder(len, radius, radius, 128);
+  let cyl = Manifold.cylinder(len, radius, radius, 128);
+  if (keep > 0) cyl = keepCore(wasm, cyl, keep, len);
   const placed = cyl.transform([x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, a[0], a[1], a[2], 0, start[0], start[1], start[2], 1]);
   cyl.delete();
   return placed;
+}
+
+/**
+ * Take a core out of a cutter (in its own frame, axis along z from 0 to len),
+ * so a pin sitting in the hole is left alone.
+ * @param {any} wasm
+ * @param {any} cutter deleted
+ * @param {number} keep core radius
+ * @param {number} len
+ */
+export function keepCore(wasm, cutter, keep, len) {
+  const core = wasm.Manifold.cylinder(len + 40, keep, keep, 128).translate([0, 0, -20]);
+  const out = cutter.subtract(core);
+  core.delete();
+  cutter.delete();
+  return out;
 }
 
 // ---------- calibration print ----------

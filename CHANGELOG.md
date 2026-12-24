@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 (2026-12-24)
+
+- `fits.js`: `findJoints` also finds a pin that is a separate shell of the same mesh (print-in-place models saved as
+  one body). `widenCutter` and `hole-fix.js`'s `holeCutter` take a `keep` radius, so widening a hole leaves the pin
+  inside it alone.
+
 ## 0.6.0 (2026-12-24)
 
 - New `fits.js`: a gap table for press, snug, sliding and turning fits plus the print-in-place gap, with starting
