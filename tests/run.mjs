@@ -13,7 +13,10 @@ import { boxMesh, tMesh, orcaStyle3mf, twoPlate3mf } from './fixtures.js';
 import { plateShift } from '../src/plates.js';
 import { findHoles } from '../src/holes.js';
 import { cutPart, loadManifold } from '../src/csg.js';
-import { holeCutter, openEnds, holeOutline } from '../src/hole-fix.js';
+import { holeCutter, openEnds, holeOutline, leadInCutters, leadInSize } from '../src/hole-fix.js';
+import { findCounterbores, bridgeCutters } from '../src/counterbore.js';
+import { measureBottomRound, bottomChamferCutters } from '../src/bottom-edge.js';
+import { withPart } from '../src/csg.js';
 import { replacePart } from '../src/model-edit.js';
 import { invert12, transformPositions } from '../src/transform.js';
 
@@ -252,6 +255,61 @@ await test('3MF add part: a new part joins a component object and its slicer set
   }
   const w = weldSoup(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]));
   assert(w.positions.length === 12 && w.indices.join() === '0,1,2,1,3,2', 'weld');
+});
+
+/** @param {any} m Manifold @returns {{ positions: Float32Array, indices: Uint32Array }} */
+function meshOf(m) {
+  const g = m.getMesh();
+  return { positions: new Float32Array(g.vertProperties), indices: new Uint32Array(g.triVerts) };
+}
+
+await test('lead-in chamfer: 45 degree cones on both open ends remove the expected volume', async () => {
+  const { positions, indices } = await blockWithHole();
+  const h = findHoles(positions, indices)[0];
+  const res = await cutPart(positions, indices, (w) => leadInCutters(w, h, { size: 0.5, openEnds: openEnds(positions, indices, h) }));
+  const r = 1.5, c = 0.5;
+  const each = (Math.PI * c / 3) * (r * r + r * (r + c) + (r + c) * (r + c)) - Math.PI * r * r * c;
+  assert(near(res.removedVolume, 2 * each, 0.08), 'removed ' + res.removedVolume + ' want ' + 2 * each);
+  assert(leadInSize(1) === 0.4 && leadInSize(0.5) === 0.3 && leadInSize(5) === 1, 'sizes');
+});
+
+await test('counterbore printed face down is found, and the stepped bridge cuts a strip and a square', async () => {
+  const w = await loadManifold();
+  const block = w.Manifold.cube([20, 20, 10]);
+  const wide = w.Manifold.cylinder(4, 3, 3, 96).translate([10, 10, -0.5]);
+  const narrow = w.Manifold.cylinder(11, 1.7, 1.7, 96).translate([10, 10, 3.4]);
+  const r = block.subtract(wide).subtract(narrow);
+  const { positions, indices } = meshOf(r);
+  [block, wide, narrow, r].forEach((x) => x.delete());
+  const hs = findHoles(positions, indices);
+  const cbs = findCounterbores(hs, [0, 0, 1]);
+  assert(cbs.length === 1 && near(cbs[0].wide.radius, 3, 0.02) && near(cbs[0].ceiling[2], 3.5, 0.05), 'found ' + JSON.stringify(cbs.map((c) => c.ceiling)));
+  assert(findCounterbores(hs, [0, 0, -1]).length === 0, 'printed the other way up it needs nothing');
+  const res = await cutPart(positions, indices, (wm) => bridgeCutters(wm, cbs[0], 0.2));
+  const rn = 1.7, rw = 3, circle = Math.PI * rn * rn;
+  const want = (2 * Math.sqrt(rw * rw - rn * rn) * 2 * rn - circle) * 0.2 + (4 * rn * rn - circle) * 0.2;
+  assert(near(res.removedVolume, want, 0.15), 'removed ' + res.removedVolume + ' want ' + want);
+});
+
+await test('bottom edges: a sharp box gets a 0.4 mm stepped chamfer, and a rounded foot is measured', async () => {
+  const w = await loadManifold();
+  const box = w.Manifold.cube([10, 10, 10]);
+  const { positions, indices } = meshOf(box);
+  box.delete();
+  const res = await cutPart(positions, indices, (wm, part) => bottomChamferCutters(wm, part, { height: 0.4, layer: 0.2, zmin: 0 }));
+  const want = (100 - 9.2 * 9.2) * 0.2 + (100 - 9.6 * 9.6) * 0.2;
+  assert(near(res.removedVolume, want, 0.05), 'removed ' + res.removedVolume + ' want ' + want);
+  // a foot that widens over its first 2 mm, like a rounded bottom edge
+  const cs = w.CrossSection.circle(8, 96);
+  const foot = cs.extrude(2, 0, 0, [1.25, 1.25]);
+  const body = w.CrossSection.circle(10, 96).extrude(8).translate([0, 0, 2]);
+  const both = foot.add(body);
+  const g = meshOf(both);
+  [cs, foot, body, both].forEach((x) => x.delete());
+  const m = await withPart(g.positions, g.indices, (_w, part) => measureBottomRound(part, 0));
+  assert(m.height >= 1.75 && m.height <= 2.25 && m.growth > 0.4, 'round foot ' + JSON.stringify(m));
+  const flat = await withPart(positions, indices, (_w, part) => measureBottomRound(part, 0));
+  assert(flat.height === 0, 'sharp box has no round ' + JSON.stringify(flat));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
