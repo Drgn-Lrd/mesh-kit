@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-24)
+
+- New `fits.js`: a gap table for press, snug, sliding and turning fits plus the print-in-place gap, with starting
+  values for PLA, PETG, ASA-CF and TPU (TPU's tightest fit is a stretch fit). `findJoints` finds pins sitting inside
+  holes of another part; `pinTipCutters` chamfers a pin's free ends; `widenCutter` opens a hole to a new diameter;
+  `calibrationPlate` builds the fit test print (a bar of labeled holes, a test pin, and turning rings with a 45 degree
+  groove); `gapsFromTest` turns what the user saw on it into a gap set.
+- `csg.js`: `partGaps` measures the smallest distance between pairs of parts.
+
 ## 0.5.0 (2026-12-24)
 
 - `hole-fix.js`: `leadInCutters` cuts 45 degree lead-in chamfers into a hole's open ends; `leadInSize` picks a size.

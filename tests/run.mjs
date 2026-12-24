@@ -16,9 +16,10 @@ import { cutPart, loadManifold } from '../src/csg.js';
 import { holeCutter, openEnds, holeOutline, leadInCutters, leadInSize } from '../src/hole-fix.js';
 import { findCounterbores, bridgeCutters } from '../src/counterbore.js';
 import { measureBottomRound, bottomChamferCutters } from '../src/bottom-edge.js';
-import { withPart } from '../src/csg.js';
+import { withPart, partGaps } from '../src/csg.js';
 import { replacePart } from '../src/model-edit.js';
 import { invert12, transformPositions } from '../src/transform.js';
+import { findJoints, pinTipCutters, widenCutter, calibrationPlate, gapsFromTest, DEFAULT_GAPS, holeDiameterFor, fitOfGap, labelPolygons } from '../src/fits.js';
 
 let failed = 0;
 let passed = 0;
@@ -315,6 +316,81 @@ await test('bottom edges: a sharp box gets a 0.4 mm stepped chamfer, and a round
   const ch = await withPart(res.positions, res.indices, (_w, part) => measureBottomRound(part, 0));
   assert(!ch.round, 'a chamfer is not a round ' + JSON.stringify(ch));
 });
+
+await test('fits: a pin in a hole of another part, chamfered pin tip, widened hole', async () => {
+  const w = await loadManifold();
+  // part A: a 20x20x6 block with a 6.4 mm hole straight through; part B: a 6 mm pin standing in it
+  const block = w.Manifold.cube([20, 20, 6]).subtract(w.Manifold.cylinder(8, 3.2, 3.2, 96).translate([10, 10, -1]));
+  const a = meshOf(block);
+  const pinM = w.Manifold.cylinder(10, 3, 3, 96).translate([10, 10, -2]);
+  const b = meshOf(pinM);
+  const ha = findHoles(a.positions, a.indices).filter((h) => h.kind === 'hole');
+  const pb = findHoles(b.positions, b.indices).filter((h) => h.kind === 'pin');
+  assert(ha.length === 1 && pb.length === 1, `found ${ha.length} holes, ${pb.length} pins`);
+  const j = findJoints(pb.map((hole) => ({ part: 1, hole })), ha.map((hole) => ({ part: 0, hole })));
+  assert(j.length === 1 && near(j[0].gap, 0.4, 0.03) && near(j[0].overlap, 6, 0.1), 'joint ' + JSON.stringify(j.map((x) => [x.gap, x.overlap])));
+  // a pin off to the side is no joint
+  const far = { ...pb[0], center: [pb[0].center[0] + 5, pb[0].center[1], pb[0].center[2]] };
+  assert(findJoints([{ part: 1, hole: far }], ha.map((hole) => ({ part: 0, hole }))).length === 0, 'offset pin is not a joint');
+  // chamfer the top of a pin standing on a base: only the top end is free
+  const post = w.Manifold.cube([20, 20, 4]).add(w.Manifold.cylinder(10, 3, 3, 128).translate([10, 10, 4]));
+  const pm = meshOf(post);
+  const pins = findHoles(pm.positions, pm.indices).filter((h) => h.kind === 'pin');
+  assert(pins.length === 1, 'post pin found');
+  const ends = openEnds(pm.positions, pm.indices, pins[0]);
+  assert(ends.filter(Boolean).length === 1, 'one free end ' + ends);
+  const res = await cutPart(pm.positions, pm.indices, (wm) => pinTipCutters(wm, pins[0], { size: 0.5, freeEnds: ends }));
+  const r = 3, s = 0.5;
+  const want = Math.PI * r * r * s - (Math.PI * s / 3) * (r * r + r * (r - s) + (r - s) * (r - s));
+  assert(near(res.removedVolume, want, want * 0.05), 'tip chamfer removed ' + res.removedVolume + ' want ' + want);
+  // widen the 6.4 mm hole to 6.8 mm
+  const ea = openEnds(a.positions, a.indices, ha[0]);
+  const wid = await cutPart(a.positions, a.indices, (wm) => [widenCutter(wm, ha[0], 3.4, ea)]);
+  const wantW = Math.PI * (3.4 * 3.4 - 3.2 * 3.2) * 6;
+  assert(near(wid.removedVolume, wantW, wantW * 0.05), 'widened ' + wid.removedVolume + ' want ' + wantW);
+  // the pin sits 0.2 mm from the hole wall all round
+  const [gap] = await partGaps([a, b], [[0, 1]], 2);
+  assert(near(gap, 0.2, 0.02), 'min gap ' + gap);
+  block.delete(); pinM.delete(); post.delete();
+});
+
+await test('fits: gap table, test plate and reading the test back', async () => {
+  assert(holeDiameterFor(1.75, 0.35) === 2.1, 'filament pin hole');
+  assert(fitOfGap(0.36, DEFAULT_GAPS.PLA) === 'turn' && fitOfGap(-0.3, DEFAULT_GAPS.PLA) === 'tight', 'fit of a gap');
+  assert(labelPolygons('-5', 0, 0, 3).length === 1 + 5, 'minus and five');
+  const w = await loadManifold();
+  const plate = calibrationPlate(w, { material: 'PLA' });
+  assert(plate.objects.length === 3, 'three objects');
+  assert(plate.holeGaps.length === 12 && plate.holeGaps[0] === -0.05, 'hole gaps ' + plate.holeGaps);
+  for (const o of plate.objects) {
+    assert(o.indices.length > 300, o.name + ' has triangles');
+    const m = new w.Mesh({ numProp: 3, vertProperties: o.positions, triVerts: o.indices });
+    m.merge();
+    const man = new w.Manifold(m);
+    assert(man.status() === 'NoError' && !man.isEmpty(), o.name + ' is watertight: ' + man.status());
+    man.delete();
+  }
+  const bar = plate.objects[0];
+  const holes = findHoles(bar.positions, bar.indices).filter((h) => h.kind === 'hole' && h.radius > 2.5);
+  assert(holes.length === 12, 'bar holes found: ' + holes.length);
+  const sizes = holes.map((h) => h.radius * 2).sort((x, y) => x - y);
+  assert(near(sizes[0], 5.95, 0.02) && near(sizes[11], 6.5, 0.02), 'hole sizes ' + sizes.map((x) => x.toFixed(3)));
+  // the rings: each disc must be a separate shell from its ring (they print apart)
+  const rings = plate.objects[2];
+  const shells = countShells(rings.indices, rings.positions.length / 3);
+  assert(shells === plate.ringGaps.length * 2, 'ring shells ' + shells);
+  const g = gapsFromTest(DEFAULT_GAPS.PLA, plate.holeGaps, plate.ringGaps, { press: 1, snug: 3, slide: 2, turn: 7, fuse: 2 });
+  assert(g.press === 0 && g.snug === 0.1 && g.slide === 0.1 && g.turn === 0.3 && g.fuse === 0.3, 'read back ' + JSON.stringify(g));
+});
+
+/** Connected pieces of a triangle mesh (after welding equal corners). */
+function countShells(/** @type {Uint32Array} */ idx, /** @type {number} */ V) {
+  const parent = Array.from({ length: V }, (_, i) => i);
+  const find = (/** @type {number} */ x) => { while (parent[x] !== x) x = parent[x] = parent[parent[x]]; return x; };
+  for (let f = 0; f < idx.length; f += 3) { const a = find(idx[f]); parent[find(idx[f + 1])] = a; parent[find(idx[f + 2])] = a; }
+  const used = new Set(); for (const i of idx) used.add(find(i));
+  return used.size;
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
