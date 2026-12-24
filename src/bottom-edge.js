@@ -15,9 +15,10 @@
  * the bed), which is what droops.
  * @param {any} part Manifold in print coordinates (Z up)
  * @param {number} zmin
- * @returns {{ height: number, growth: number, steep: number, round: boolean }}
+ * @returns {{ height: number, growth: number, steep: number, round: boolean, area: number }}
  *   growth = how much bigger the outline gets, as a fraction; steep = outward growth per mm of
- *   height over the first 0.25 mm (1 = 45 degrees); round = a droopy rounded edge worth fixing
+ *   height over the first 0.25 mm (1 = 45 degrees); round = a droopy rounded edge worth fixing;
+ *   area = the footprint on the bed, mm2
  */
 export function measureBottomRound(part, zmin) {
   const slice = (/** @type {number} */ z) => part.slice(zmin + z);
@@ -48,7 +49,7 @@ export function measureBottomRound(part, zmin) {
   grown.delete();
   const steep = (area(0.3) - a0) / perimeter / 0.25;
   height = Math.round(height * 100) / 100;
-  return { height, growth: a0 > 0 ? last / a0 - 1 : 0, steep: Math.round(steep * 100) / 100, round: height >= 0.4 && steep > 1.3 };
+  return { height, growth: a0 > 0 ? last / a0 - 1 : 0, steep: Math.round(steep * 100) / 100, round: height >= 0.4 && steep > 1.3, area: a0 };
 }
 
 /**
