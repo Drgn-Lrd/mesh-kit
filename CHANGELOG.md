@@ -5,7 +5,7 @@
 - `hole-fix.js`: `leadInCutters` cuts 45 degree lead-in chamfers into a hole's open ends; `leadInSize` picks a size.
 - New `counterbore.js`: `findCounterbores` finds a wide pocket under a narrow hole (printed face down);
   `bridgeCutters` makes the stepped bridge (a strip, then a square, one layer each).
-- New `bottom-edge.js`: `measureBottomRound` measures a rounded bottom edge; `bottomChamferCutters` turns the
+- New `bottom-edge.js`: `measureBottomRound` measures a rounded bottom edge and tells it from a 45 degree chamfer; `bottomChamferCutters` turns the
   bottom into a 45 degree chamfer, layer by layer (also used for an elephant-foot chamfer).
 - `csg.js`: `cutPart` passes the part to the cutter builder; new `withPart` for measuring a part.
 

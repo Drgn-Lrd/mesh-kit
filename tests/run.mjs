@@ -299,17 +299,21 @@ await test('bottom edges: a sharp box gets a 0.4 mm stepped chamfer, and a round
   const res = await cutPart(positions, indices, (wm, part) => bottomChamferCutters(wm, part, { height: 0.4, layer: 0.2, zmin: 0 }));
   const want = (100 - 9.2 * 9.2) * 0.2 + (100 - 9.6 * 9.6) * 0.2;
   assert(near(res.removedVolume, want, 0.05), 'removed ' + res.removedVolume + ' want ' + want);
-  // a foot that widens over its first 2 mm, like a rounded bottom edge
-  const cs = w.CrossSection.circle(8, 96);
-  const foot = cs.extrude(2, 0, 0, [1.25, 1.25]);
-  const body = w.CrossSection.circle(10, 96).extrude(8).translate([0, 0, 2]);
-  const both = foot.add(body);
-  const g = meshOf(both);
-  [cs, foot, body, both].forEach((x) => x.delete());
+  // a puck with a 2 mm rounded bottom edge, made by spinning its profile
+  const prof = [[0, 0], [8, 0]];
+  for (let k = 1; k <= 16; k++) { const t = -Math.PI / 2 + (k / 16) * (Math.PI / 2); prof.push([8 + 2 * Math.cos(t), 2 + 2 * Math.sin(t)]); }
+  prof.push([10, 10], [0, 10]);
+  const cs = new w.CrossSection([prof]);
+  const puck = w.Manifold.revolve(cs, 96);
+  const g = meshOf(puck);
+  cs.delete(); puck.delete();
   const m = await withPart(g.positions, g.indices, (_w, part) => measureBottomRound(part, 0));
-  assert(m.height >= 1.75 && m.height <= 2.25 && m.growth > 0.4, 'round foot ' + JSON.stringify(m));
+  assert(m.round && m.height >= 1.5 && m.height <= 2.25 && m.steep > 1.3, 'rounded edge ' + JSON.stringify(m));
   const flat = await withPart(positions, indices, (_w, part) => measureBottomRound(part, 0));
-  assert(flat.height === 0, 'sharp box has no round ' + JSON.stringify(flat));
+  assert(!flat.round && flat.height === 0, 'sharp box has no round ' + JSON.stringify(flat));
+  // once chamfered, a 45 degree edge is not a round
+  const ch = await withPart(res.positions, res.indices, (_w, part) => measureBottomRound(part, 0));
+  assert(!ch.round, 'a chamfer is not a round ' + JSON.stringify(ch));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

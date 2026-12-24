@@ -9,23 +9,28 @@
  */
 
 /**
- * Measure how far a rounded bottom edge goes up: the height where the part's
- * outline stops growing.
+ * Measure a rounded bottom edge: how far up the outline keeps growing, and how
+ * steep it starts. A 45 degree chamfer grows the outline by 1 mm per mm of
+ * height; a rounded edge starts much faster than that (it is nearly flat at
+ * the bed), which is what droops.
  * @param {any} part Manifold in print coordinates (Z up)
  * @param {number} zmin
- * @returns {{ height: number, growth: number }} growth = how much bigger the outline gets, as a fraction
+ * @returns {{ height: number, growth: number, steep: number, round: boolean }}
+ *   growth = how much bigger the outline gets, as a fraction; steep = outward growth per mm of
+ *   height over the first 0.25 mm (1 = 45 degrees); round = a droopy rounded edge worth fixing
  */
 export function measureBottomRound(part, zmin) {
-  const at = (/** @type {number} */ z) => {
-    const s = part.slice(zmin + z);
+  const slice = (/** @type {number} */ z) => part.slice(zmin + z);
+  const area = (/** @type {number} */ z) => {
+    const s = slice(z);
     const a = s.area();
     s.delete();
     return a;
   };
-  const a0 = at(0.05);
+  const a0 = area(0.05);
   let height = 0, prev = a0, last = a0;
   for (let z = 0.25; z <= 6.01; z += 0.25) {
-    const a = at(z);
+    const a = area(z);
     if (a - prev <= Math.max(0.002 * prev, 0.05)) {
       height = z - 0.25;
       last = prev;
@@ -35,7 +40,15 @@ export function measureBottomRound(part, zmin) {
     last = a;
     height = z;
   }
-  return { height: Math.round(height * 100) / 100, growth: a0 > 0 ? last / a0 - 1 : 0 };
+  // outline length, from how much a thin offset adds
+  const s0 = slice(0.05);
+  const grown = s0.offset(0.05, 'Round');
+  const perimeter = Math.max(1e-6, (grown.area() - s0.area()) / 0.05);
+  s0.delete();
+  grown.delete();
+  const steep = (area(0.3) - a0) / perimeter / 0.25;
+  height = Math.round(height * 100) / 100;
+  return { height, growth: a0 > 0 ? last / a0 - 1 : 0, steep: Math.round(steep * 100) / 100, round: height >= 0.4 && steep > 1.3 };
 }
 
 /**
