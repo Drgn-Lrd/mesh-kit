@@ -261,16 +261,34 @@ export function rivet(wasm, o) {
  * The metric size whose clearance hole a diameter matches, if any.
  * @param {number} diameter hole diameter, mm
  * @param {Record<string, number>} clearance size -> clearance hole diameter
+ * @param {boolean} [strict] only holes close to the clearance size (for finding joints on their own, so a hinge-pin
+ *   hole isn't taken for a bolt hole); otherwise anything from the bolt's own diameter up
  * @returns {string | null}
  */
-export function sizeForHole(diameter, clearance) {
+export function sizeForHole(diameter, clearance, strict = false) {
   let best = null, bestErr = Infinity;
   for (const [k, c] of Object.entries(clearance)) {
     const s = METRIC[k];
     if (!s) continue;
-    // a hole between the bolt's own diameter and a little over its clearance size
-    if (diameter < s.d - 0.05 || diameter > c + 0.35) continue;
+    const lo = strict ? c - Math.max(0.2, 0.05 * s.d) : s.d - 0.05;
+    if (diameter < lo || diameter > c + 0.35) continue;
     const err = Math.abs(diameter - c);
+    if (err < bestErr) { bestErr = err; best = k; }
+  }
+  return best;
+}
+
+/**
+ * The metric screw a pilot hole is for: a screw threading into plastic wants
+ * a hole about 75 to 95 percent of its diameter.
+ * @param {number} diameter
+ * @returns {string | null}
+ */
+export function sizeForPilot(diameter) {
+  let best = null, bestErr = Infinity;
+  for (const [k, s] of Object.entries(METRIC)) {
+    if (diameter < 0.72 * s.d || diameter > 0.97 * s.d) continue;
+    const err = Math.abs(diameter - 0.85 * s.d);
     if (err < bestErr) { bestErr = err; best = k; }
   }
   return best;
@@ -321,7 +339,7 @@ export function layOut(wasm, pieces, width = 200) {
  * @returns {BoltJoint[]}
  */
 export function boltJoints(holes, clearance, maxGap = 3) {
-  const sized = holes.map((h) => ({ ...h, size: sizeForHole(h.hole.radius * 2, clearance) })).filter((h) => h.size);
+  const sized = holes.map((h) => ({ ...h, size: sizeForHole(h.hole.radius * 2, clearance, true) })).filter((h) => h.size);
   /** @type {typeof sized[]} */
   const lines = [];
   for (const h of sized) {

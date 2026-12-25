@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 (2026-12-25)
+
+- `hardware.js`: `sizeForHole` takes a `strict` flag, which `boltJoints` uses, so a hinge-pin hole isn't taken for an
+  M2 bolt hole; new `sizeForPilot` for holes a screw threads into.
+
 ## 0.7.0 (2026-12-25)
 
 - New `hardware.js`: ISO metric coarse threads (`threadedRod`, right-handed, one outline extruded with a twist),

@@ -19,7 +19,7 @@ import { measureBottomRound, bottomChamferCutters } from '../src/bottom-edge.js'
 import { withPart, partGaps } from '../src/csg.js';
 import { replacePart } from '../src/model-edit.js';
 import { invert12, transformPositions } from '../src/transform.js';
-import { threadedRod, printedBolt, printedNut, snapPin, rivet, boltJoints, sizeForHole, recommendHardware, layOut } from '../src/hardware.js';
+import { threadedRod, printedBolt, printedNut, snapPin, rivet, boltJoints, sizeForHole, sizeForPilot, recommendHardware, layOut } from '../src/hardware.js';
 import { findJoints, pinTipCutters, widenCutter, calibrationPlate, gapsFromTest, DEFAULT_GAPS, holeDiameterFor, fitOfGap, labelPolygons } from '../src/fits.js';
 
 let failed = 0;
@@ -441,6 +441,8 @@ await test('hardware: right-hand threads, a nut that runs on its bolt, pins and 
   // joints
   const CL = { M3: 3.4, M4: 4.5, M5: 5.5 };
   assert(sizeForHole(3.4, CL) === 'M3' && sizeForHole(4.6, CL) === 'M4' && sizeForHole(2.0, CL) === null, 'sizes for holes');
+  assert(sizeForHole(3.0, CL) === 'M3' && sizeForHole(3.0, CL, true) === null, 'strict leaves out a hole the bolt only just fits');
+  assert(sizeForPilot(2.6) === 'M3' && sizeForPilot(4.2) === 'M5', 'pilot holes');
   const mk = (/** @type {number} */ z, /** @type {number} */ len, d = 3.4) => ({ kind: 'hole', axis: [0, 0, 1], center: [10, 10, z], radius: d / 2, length: len });
   const holes = [{ part: 0, hole: mk(2, 4) }, { part: 1, hole: mk(6.5, 5) }, { part: 2, hole: mk(30, 4) }, { part: 3, hole: mk(2, 4, 4.5) }];
   const j = boltJoints(/** @type {any} */ (holes), CL);
