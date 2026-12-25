@@ -19,6 +19,7 @@ import { measureBottomRound, bottomChamferCutters } from '../src/bottom-edge.js'
 import { withPart, partGaps } from '../src/csg.js';
 import { replacePart } from '../src/model-edit.js';
 import { invert12, transformPositions } from '../src/transform.js';
+import { threadedRod, printedBolt, printedNut, snapPin, rivet, boltJoints, sizeForHole, recommendHardware, layOut } from '../src/hardware.js';
 import { findJoints, pinTipCutters, widenCutter, calibrationPlate, gapsFromTest, DEFAULT_GAPS, holeDiameterFor, fitOfGap, labelPolygons } from '../src/fits.js';
 
 let failed = 0;
@@ -374,7 +375,7 @@ await test('fits: gap table, test plate and reading the test back', async () => 
   assert(labelPolygons('-5', 0, 0, 3).length === 1 + 5, 'minus and five');
   const w = await loadManifold();
   const plate = calibrationPlate(w, { material: 'PLA' });
-  assert(plate.objects.length === 3, 'three objects');
+  assert(plate.objects.length === 7, 'seven objects: ' + plate.objects.length);
   assert(plate.holeGaps.length === 12 && plate.holeGaps[0] === -0.05, 'hole gaps ' + plate.holeGaps);
   for (const o of plate.objects) {
     assert(o.indices.length > 300, o.name + ' has triangles');
@@ -405,6 +406,49 @@ function countShells(/** @type {Uint32Array} */ idx, /** @type {number} */ V) {
   const used = new Set(); for (const i of idx) used.add(find(i));
   return used.size;
 }
+
+await test('hardware: right-hand threads, a nut that runs on its bolt, pins and rivets, and bolt joints', async () => {
+  const w = await loadManifold();
+  const rod = threadedRod(w, { d: 6, pitch: 1, length: 10 });
+  const crest = (/** @type {number} */ z) => { const c = rod.slice(z); let best = 0, ang = 0; for (const [x, y] of c.toPolygons()[0]) { const r = Math.hypot(x, y); if (r > best) { best = r; ang = Math.atan2(y, x); } } c.delete(); return ang; };
+  let turn = crest(2.25) - crest(2);
+  if (turn < 0) turn += 2 * Math.PI;
+  assert(turn > Math.PI / 4 && turn < (3 * Math.PI) / 4, 'right hand: crest turns counter-clockwise going up ' + turn);
+  rod.delete();
+  // a nut cut with the same thread, grown by the clearance, never touches the bolt
+  const bolt = threadedRod(w, { d: 6, pitch: 1, length: 12, offset: -0.1 });
+  const body = w.Manifold.cylinder(5, 6, 6, 64).translate([0, 0, 3]);
+  const cut = threadedRod(w, { d: 6, pitch: 1, length: 12, offset: 0.1 });
+  const nut = body.subtract(cut);
+  assert(nut.intersect(bolt).volume() < 1e-3, 'nut runs on the bolt');
+  const off = bolt.rotate([0, 0, 180]);
+  assert(nut.intersect(off).volume() > 1, 'a bolt half a turn out of step would clash');
+  for (const m of [bolt, body, cut, nut, off]) m.delete();
+  for (const size of ['M5', 'M6', 'M8']) {
+    const b = printedBolt(w, { size, length: 16, clearance: 0.4 });
+    const n = printedNut(w, { size, clearance: 0.4 });
+    assert(b.solid.status() === 'NoError' && n.solid.status() === 'NoError' && n.solid.genus() === 1, size + ' solids');
+    const bb = b.solid.boundingBox();
+    assert(Math.abs(bb.min[2]) < 1e-6 && near(bb.max[0] - bb.min[0], 16 + Math.max(2.5, 0.7 * Number(size.slice(1))), 0.05), size + ' bolt lies flat ' + JSON.stringify(bb));
+    b.solid.delete(); n.solid.delete();
+  }
+  const p = snapPin(w, { hole: 3.4, grip: 8, gap: 0.25 });
+  assert(p.solid.decompose().length === 1 && p.solid.genus() === 0, 'snap pin is one piece');
+  const r = rivet(w, { hole: 3.4, grip: 8, gap: 0.15 });
+  const placed = layOut(w, [p, r], 100);
+  assert(placed.length === 2 && placed.every((x) => Math.abs(x.solid.boundingBox().min[2]) < 1e-6), 'laid out on the bed');
+  for (const x of placed) x.solid.delete();
+  // joints
+  const CL = { M3: 3.4, M4: 4.5, M5: 5.5 };
+  assert(sizeForHole(3.4, CL) === 'M3' && sizeForHole(4.6, CL) === 'M4' && sizeForHole(2.0, CL) === null, 'sizes for holes');
+  const mk = (/** @type {number} */ z, /** @type {number} */ len, d = 3.4) => ({ kind: 'hole', axis: [0, 0, 1], center: [10, 10, z], radius: d / 2, length: len });
+  const holes = [{ part: 0, hole: mk(2, 4) }, { part: 1, hole: mk(6.5, 5) }, { part: 2, hole: mk(30, 4) }, { part: 3, hole: mk(2, 4, 4.5) }];
+  const j = boltJoints(/** @type {any} */ (holes), CL);
+  assert(j.length === 1 && j[0].size === 'M3' && near(j[0].grip, 9, 1e-6) && j[0].members.length === 2, 'one joint through two parts ' + JSON.stringify(j.map((x) => [x.size, x.grip])));
+  assert(recommendHardware({ size: 'M3', apart: 'often', load: 'light', material: 'PLA' }).pick === 'pin', 'small threads get a pin');
+  assert(recommendHardware({ size: 'M6', apart: 'often', load: 'light', material: 'PLA' }).pick === 'bolt', 'M6 gets a bolt');
+  assert(recommendHardware({ size: 'M6', apart: 'often', load: 'heavy', material: 'PLA' }).pick === 'metal', 'heavy keeps metal');
+});
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

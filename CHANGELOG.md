@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (2026-12-25)
+
+- New `hardware.js`: ISO metric coarse threads (`threadedRod`, right-handed, one outline extruded with a twist),
+  `printedBolt` (laid on a flat so the layers run along the shaft), `printedNut` (lead-in chamfers both ends),
+  `snapPin` (split barbed end), `rivet` (tail to flare with heat), `boltJoints` (clearance holes lined up through two
+  or more parts), `sizeForHole`, `recommendHardware` (keeps metal for knocks, shaking, heat or a person's weight) and
+  `layOut`.
+- `fits.js`: the gap table has a `thread` clearance for printed bolts and nuts; the fit test print adds an M6 and an
+  M8 bolt and nut (none for TPU); `gapsFromTest` tightens or loosens the thread clearance from what the user saw.
+
 ## 0.6.2 (2026-12-24)
 
 - `holes.js`: holes cut with a flat top and lead-in chamfers are found again afterward. Seeds now start from the
