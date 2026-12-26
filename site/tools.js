@@ -13,7 +13,7 @@ window.DRGN_TOOLS = {
       blurb: 'Generators that build a printable part from your measurements.',
       tools: [
         { repo: 'BracketForge', name: 'BracketForge', line: 'Wall brackets for network gear and mini PCs' },
-        { repo: 'SwitchForge', name: 'SwitchForge', line: 'Light switch locks and labels, with text, emoji and icons' },
+        { repo: 'SwitchForge', name: 'SwitchForge', line: 'Switch locks and labeled wall plates, keystone too' },
       ],
     },
     {
