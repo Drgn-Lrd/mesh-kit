@@ -51,3 +51,8 @@
 .site-nav .sn-menu a[aria-current=page] { border-left: 3px solid var(--sn-accent); }
 .site-nav .sn-menu .sn-all { font-size: .8rem; color: var(--sn-accent); border-top: 1px solid var(--sn-border); border-radius: 0 0 6px 6px; }
 .site-nav.sn-bar { background: var(--sn-bg); border-bottom: 1px solid var(--sn-border); padding: .3rem .75rem; }
+
+/* the version line (version.js) */
+.site-version .sv-ok { color: inherit; }
+.site-version .sv-new { color: var(--accent, #c0583a); font-weight: 600; }
+.site-version .sv-reload { margin-left: .3rem; padding: .05rem .5rem; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
