@@ -48,9 +48,9 @@
     data.groups.forEach(function (g) {
       var d = el('details');
       d.appendChild(el('summary', {}, g.name));
-      var menu = el('div', { class: 'sn-menu', role: 'list' });
+      var menu = el('div', { class: 'sn-menu' });
       g.tools.forEach(function (t) {
-        var a = el('a', { href: new URL(t.repo + '/', root).href, role: 'listitem' });
+        var a = el('a', { href: new URL(t.repo + '/', root).href });
         a.appendChild(el('strong', {}, t.name));
         a.appendChild(el('span', {}, t.line));
         if (here === t.repo.toLowerCase()) a.setAttribute('aria-current', 'page');
