@@ -1,0 +1,53 @@
+/*
+ * The shared site menu (Home, Forges, Optimizers). It carries its own colors
+ * so it looks the same inside every tool: parchment in light mode, near-black
+ * and brushed steel in dark mode, clay accent. No blue. It follows
+ * <html data-theme="light|dark"> when a page sets it, and the system otherwise.
+ */
+.site-nav {
+  --sn-bg: #ebe3d3; --sn-ink: #29261f; --sn-muted: #6c6455; --sn-border: #ddd4c2;
+  --sn-menu: #fbf8f2; --sn-hover: #efe8da; --sn-accent: #a24e33;
+  --sn-steel-from: #8d9296; --sn-steel-to: #b9bec2;
+  display: flex; align-items: center; gap: .25rem; flex-wrap: wrap;
+  font: 500 .85rem/1.2 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--sn-ink); position: relative; z-index: 50;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .site-nav {
+    --sn-bg: #0f0f0e; --sn-ink: #ece9e2; --sn-muted: #a8a7a1; --sn-border: #363633;
+    --sn-menu: #1e1e1c; --sn-hover: #282826; --sn-accent: #d97757;
+    --sn-steel-from: #6f767c; --sn-steel-to: #b4bbc1;
+  }
+}
+:root[data-theme=dark] .site-nav {
+  --sn-bg: #0f0f0e; --sn-ink: #ece9e2; --sn-muted: #a8a7a1; --sn-border: #363633;
+  --sn-menu: #1e1e1c; --sn-hover: #282826; --sn-accent: #d97757;
+  --sn-steel-from: #6f767c; --sn-steel-to: #b4bbc1;
+}
+.site-nav:empty { display: none; }
+.site-nav a, .site-nav summary {
+  display: inline-flex; align-items: center; gap: .35em; padding: .35em .65em; border-radius: 6px;
+  color: inherit; text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+}
+.site-nav a:hover, .site-nav summary:hover, .site-nav details[open] > summary { background: var(--sn-hover); border-color: var(--sn-border); }
+.site-nav a:focus-visible, .site-nav summary:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
+.site-nav .sn-home { font-weight: 700; }
+.site-nav .sn-mark {
+  width: 14px; height: 14px; border-radius: 3px; flex: none;
+  background: linear-gradient(135deg, transparent 0 45%, var(--sn-accent) 45% 55%, transparent 55%),
+    repeating-linear-gradient(0deg, var(--sn-steel-from) 0 2px, var(--sn-steel-to) 2px 4px);
+}
+.site-nav details { position: relative; }
+.site-nav summary { list-style: none; }
+.site-nav summary::-webkit-details-marker { display: none; }
+.site-nav summary::after { content: ""; width: .4em; height: .4em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.15em) rotate(45deg); margin-left: .15em; opacity: .7; }
+.site-nav .sn-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; min-width: 17rem; padding: .35rem;
+  background: var(--sn-menu); border: 1px solid var(--sn-border); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .22); display: grid; gap: .15rem;
+}
+.site-nav .sn-menu a { display: grid; gap: .1rem; white-space: normal; padding: .45em .6em; }
+.site-nav .sn-menu a span { font-weight: 400; font-size: .8rem; color: var(--sn-muted); }
+.site-nav .sn-menu a[aria-current=page] { border-left: 3px solid var(--sn-accent); }
+.site-nav .sn-menu .sn-all { font-size: .8rem; color: var(--sn-accent); border-top: 1px solid var(--sn-border); border-radius: 0 0 6px 6px; }
+.site-nav.sn-bar { background: var(--sn-bg); border-bottom: 1px solid var(--sn-border); padding: .3rem .75rem; }

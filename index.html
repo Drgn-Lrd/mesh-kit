@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mesh-kit · Drgn_Lrd Tools</title>
+<meta name="description" content="The shared browser code behind Drgn_Lrd's 3D printing tools: STL and 3MF reading and writing, paint, holes, fits, hardware and the shared look.">
+<link rel="stylesheet" href="site/theme.css">
+<style>
+  body { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { padding: .5rem 0 0; }
+  h1 { margin: 1.5rem 0 .25rem; } .lead { color: var(--muted); margin-top: 0; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-top: 1rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  td, th { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  code { background: var(--raised); padding: .05em .3em; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header class="top"><nav class="site-nav" data-site-nav aria-label="Drgn_Lrd tools"></nav></header>
+<h1>mesh-kit</h1>
+<p class="lead">The shared code behind the tools: one copy, used by all of them.</p>
+
+<section>
+  <h2>What's here</h2>
+  <table>
+    <tr><th>Folder</th><th>What it is</th></tr>
+    <tr><td><code>v0.7.1/</code></td><td>A frozen release. Tools load the release they were tested with, so a change in mesh-kit never breaks a tool by surprise. A tool moves to a newer release on purpose, after it's checked.</td></tr>
+    <tr><td><code>site/</code></td><td>The menu, tool list and colors every page shares. A change here shows up on every tool at once.</td></tr>
+    <tr><td><code>src/</code>, <code>lib/</code></td><td>Work in progress for the next release. Tools don't load these.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Used by</h2>
+  <p>BracketForge and PrintOptimizer load <code>v0.7.1/</code>. MeshPainter keeps its own code for now; mesh-kit started from it.</p>
+  <p>Source and license (GPL-3.0): <a href="https://github.com/Drgn-Lrd/mesh-kit">github.com/Drgn-Lrd/mesh-kit</a></p>
+</section>
+<script src="site/nav.js" defer></script>
+</body>
+</html>

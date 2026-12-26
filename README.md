@@ -1,16 +1,41 @@
 # mesh-kit
 
-Shared browser code for [PrintOptimizer](https://github.com/Drgn-Lrd/PrintOptimizer) and
-[MeshPainter](https://github.com/Drgn-Lrd/MeshPainter): reading and writing STL and 3MF,
+Shared browser code for Drgn_Lrd's 3D printing tools ([PrintOptimizer](https://github.com/Drgn-Lrd/PrintOptimizer),
+[BracketForge](https://github.com/Drgn-Lrd/BracketForge)), started from [MeshPainter](https://github.com/Drgn-Lrd/MeshPainter): reading and writing STL and 3MF,
 the 3MF paint codec, mesh topology, overhang and orientation analysis, and the shared theme.
 
 Everything is plain JavaScript modules with no build step, so it runs straight from static files.
 
 ## How the tools use it
 
-Each tool keeps a pinned copy of a numbered mesh-kit release in its own `vendor/mesh-kit/` folder
-(the release number is in `vendor/mesh-kit/VERSION`). A change here reaches a tool only when that
-tool is moved to the new release, so one site can't break the other by surprise.
+mesh-kit is served once, with GitHub Pages, at `drgn-lrd.github.io/mesh-kit/`, and every tool loads it from there
+instead of keeping its own copy.
+
+- **Releases** live in numbered folders such as `v0.7.1/` (a full copy of `src/` and `lib/` at that release). A
+  release folder never changes once a tool uses it. A tool loads one release by relative path, for example
+  `import { loadModel } from '../../mesh-kit/v0.7.1/src/model-loader.js'` from a file in the tool's `js/` folder,
+  and moves to a newer release on purpose, after it's tested. That way one change can't break another tool by surprise.
+- **`site/`** holds what every page shares and should change everywhere at once: `nav.js` and `nav.css` (the
+  Home / Forges / Optimizers menu), `tools.js` (the list of tools the menu and home page show) and `theme.css`
+  (the colors). Add a new tool to `tools.js` and it appears in the menu on every page.
+- **`src/` and `lib/`** are where the next release is worked on. No tool loads them directly.
+
+To cut a release: bump `VERSION`, add a `CHANGELOG.md` entry, copy `src/`, `lib/`, `LICENSE` and `VERSION` into a new
+`vX.Y.Z/` folder, then move each tool to it and run that tool's tests.
+
+### Working on a tool locally
+
+Because tools reach mesh-kit by relative path, clone the repos side by side, the same way the site lays them out:
+
+```
+some-folder/
+  mesh-kit/
+  PrintOptimizer/
+  BracketForge/
+```
+
+Each tool's `node tests/run.mjs` then finds `../mesh-kit/v0.7.1/`. To try a tool in a browser, serve `some-folder/`
+(not the tool's own folder) and open `/PrintOptimizer/`.
 
 ## Modules (`src/`)
 
