@@ -1,7 +1,7 @@
 # mesh-kit
 
 Shared browser code for Drgn_Lrd's 3D printing tools ([PrintOptimizer](https://github.com/Drgn-Lrd/PrintOptimizer),
-[BracketForge](https://github.com/Drgn-Lrd/BracketForge)), started from [MeshPainter](https://github.com/Drgn-Lrd/MeshPainter): reading and writing STL and 3MF,
+[BracketForge](https://github.com/Drgn-Lrd/BracketForge), [SwitchForge](https://github.com/Drgn-Lrd/SwitchForge)), started from [MeshPainter](https://github.com/Drgn-Lrd/MeshPainter): reading and writing STL and 3MF,
 the 3MF paint codec, mesh topology, overhang and orientation analysis, and the shared theme.
 
 Everything is plain JavaScript modules with no build step, so it runs straight from static files.
