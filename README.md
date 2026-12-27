@@ -21,7 +21,9 @@ instead of keeping its own copy.
   Each tool in `tools.js` has a `status` list (Available, Adding features, In progress) that shows as pills in the
   menu, on the home page cards and beside the tool's name wherever a page has `<span data-tool-pills></span>`.
   `version.js` draws the version line at the foot of a page (version, when it was updated, and whether a newer one
-  is out) from a `data-site-version` element plus a `version.json` beside the page; bump both together.
+  is out) from a `data-site-version` element plus a `version.json` beside the page; bump both together with
+  `node tools/stamp-version.mjs ../ToolFolder X.Y.Z`, which writes the real current time (never a guessed or
+  rounded-up one). If a page still carries a time later than the viewer's clock, the line shows only the day.
 - **`src/` and `lib/`** are where the next release is worked on. No tool loads them directly.
 
 To cut a release: bump `VERSION`, add a `CHANGELOG.md` entry, copy `src/`, `lib/`, `LICENSE` and `VERSION` into a new

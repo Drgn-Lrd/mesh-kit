@@ -16,6 +16,11 @@
   function when(iso) {
     var d = new Date(iso);
     if (isNaN(d)) return iso;
+    // A time later than this device's clock was stamped wrong (or the clock is off):
+    // show the day only rather than a time that hasn't happened yet.
+    if (d.getTime() > Date.now() + 60000) {
+      return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
     return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
   var me = document.currentScript;
