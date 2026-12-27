@@ -18,6 +18,10 @@ instead of keeping its own copy.
 - **`site/`** holds what every page shares and should change everywhere at once: `nav.js` and `nav.css` (the
   Home / Forges / Optimizers menu), `tools.js` (the list of tools the menu and home page show) and `theme.css`
   (the colors). Add a new tool to `tools.js` and it appears in the menu on every page.
+  Each tool in `tools.js` has a `status` list (Available, Adding features, In progress) that shows as pills in the
+  menu, on the home page cards and beside the tool's name wherever a page has `<span data-tool-pills></span>`.
+  `version.js` draws the version line at the foot of a page (version, when it was updated, and whether a newer one
+  is out) from a `data-site-version` element plus a `version.json` beside the page; bump both together.
 - **`src/` and `lib/`** are where the next release is worked on. No tool loads them directly.
 
 To cut a release: bump `VERSION`, add a `CHANGELOG.md` entry, copy `src/`, `lib/`, `LICENSE` and `VERSION` into a new

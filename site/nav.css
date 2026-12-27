@@ -4,22 +4,30 @@
  * and brushed steel in dark mode, clay accent. No blue. It follows
  * <html data-theme="light|dark"> when a page sets it, and the system otherwise.
  */
-.site-nav {
+.site-nav, .tool-pills, .site-version {
+  --sn-pill-ok-bg: #dfeccf; --sn-pill-ok-ink: #2f5a1c;
+  --sn-pill-caution-bg: #f7e733; --sn-pill-caution-ink: #2b2600;
   --sn-bg: #ebe3d3; --sn-ink: #29261f; --sn-muted: #6c6455; --sn-border: #ddd4c2;
   --sn-menu: #fbf8f2; --sn-hover: #efe8da; --sn-accent: #a24e33;
   --sn-steel-from: #8d9296; --sn-steel-to: #b9bec2;
+}
+.site-nav {
   display: flex; align-items: center; gap: .25rem; flex-wrap: wrap;
   font: 500 .85rem/1.2 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--sn-ink); position: relative; z-index: 50;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) .site-nav {
+  :root:not([data-theme=light]) .site-nav, :root:not([data-theme=light]) .tool-pills, :root:not([data-theme=light]) .site-version {
+    --sn-pill-ok-bg: #223020; --sn-pill-ok-ink: #9fd07f;
+    --sn-pill-caution-bg: #f2de2c; --sn-pill-caution-ink: #1a1600;
     --sn-bg: #0f0f0e; --sn-ink: #ece9e2; --sn-muted: #a8a7a1; --sn-border: #363633;
     --sn-menu: #1e1e1c; --sn-hover: #282826; --sn-accent: #d97757;
     --sn-steel-from: #6f767c; --sn-steel-to: #b4bbc1;
   }
 }
-:root[data-theme=dark] .site-nav {
+:root[data-theme=dark] .site-nav, :root[data-theme=dark] .tool-pills, :root[data-theme=dark] .site-version {
+  --sn-pill-ok-bg: #223020; --sn-pill-ok-ink: #9fd07f;
+  --sn-pill-caution-bg: #f2de2c; --sn-pill-caution-ink: #1a1600;
   --sn-bg: #0f0f0e; --sn-ink: #ece9e2; --sn-muted: #a8a7a1; --sn-border: #363633;
   --sn-menu: #1e1e1c; --sn-hover: #282826; --sn-accent: #d97757;
   --sn-steel-from: #6f767c; --sn-steel-to: #b4bbc1;
@@ -56,3 +64,22 @@
 .site-version .sv-ok { color: inherit; }
 .site-version .sv-new { color: var(--accent, #c0583a); font-weight: 600; }
 .site-version .sv-reload { margin-left: .3rem; padding: .05rem .5rem; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+
+/* Status pills (from tools.js "statuses"): green Available, brushed steel Adding features, lemon yellow In progress. */
+.tool-pills { display: inline-flex; flex-wrap: wrap; gap: .3rem; vertical-align: middle; }
+.tool-pills:empty { display: none; }
+.tool-pill {
+  display: inline-block; font: 700 .7rem/1.4 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: .02em; padding: .08em .6em; border-radius: 999px; white-space: nowrap; border: 1px solid transparent;
+}
+.tool-pill.ok { background: var(--sn-pill-ok-bg); color: var(--sn-pill-ok-ink); border-color: var(--sn-pill-ok-ink); }
+.tool-pill.caution { background: var(--sn-pill-caution-bg); color: var(--sn-pill-caution-ink); border-color: #8a7d00; }
+.tool-pill.steel { background: linear-gradient(180deg, var(--sn-steel-to), var(--sn-steel-from)); color: #151514; border-color: var(--sn-steel-from); }
+.site-nav .sn-menu a .tool-pills { margin-top: .15rem; }
+.site-nav .sn-menu a .tool-pill { font-size: .66rem; }
+
+/* The version line (version.js) and the version shown on a home page card. */
+.site-version .sv-ok { color: var(--sn-pill-ok-ink); }
+.site-version .sv-new { background: var(--sn-pill-caution-bg); color: var(--sn-pill-caution-ink); padding: .05em .45em; border-radius: 4px; }
+.site-version .sv-reload { font: inherit; font-weight: 700; margin-left: .3em; padding: .05em .6em; border-radius: 4px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.tool-version { font-size: .8rem; opacity: .8; }

@@ -18,7 +18,18 @@
     if (isNaN(d)) return iso;
     return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
+  var me = document.currentScript;
+  function addCss() {
+    // The version line shares its colors with the menu (nav.css).
+    if (!me || document.querySelector('link[data-site-nav-css]')) return;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = new URL('nav.css', me.src).href;
+    l.setAttribute('data-site-nav-css', '');
+    document.head.appendChild(l);
+  }
   function start() {
+    if (document.querySelector('[data-site-version]')) addCss();
     document.querySelectorAll('[data-site-version]').forEach(function (el) {
       var name = el.getAttribute('data-name') || '';
       var ver = el.getAttribute('data-version') || '';
