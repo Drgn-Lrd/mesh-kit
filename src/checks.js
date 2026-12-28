@@ -254,7 +254,8 @@ export function thinWalls(P, I, nb, o) {
   const F = I.length / 3;
   const flag = new Uint8Array(F);
   for (let f = 0; f < F; f++) {
-    if (!isFinite(t[f]) || area[f] <= 0) continue;
+    // under 0.05 mm is a seam where two surfaces touch, not a wall
+    if (!isFinite(t[f]) || t[f] < 0.05 || area[f] <= 0) continue;
     const side = Math.abs(n[f * 3 + 2]) < 0.7;
     if (side ? t[f] < 2 * o.nozzle - 1e-3 : t[f] < 2 * o.layer - 1e-3) flag[f] = 1;
   }
@@ -885,6 +886,9 @@ export function rootCorner(arm, corners) {
   for (const k of corners) {
     const d = unit([k.p1[0] - k.p0[0], k.p1[1] - k.p0[1], k.p1[2] - k.p0[2]]);
     if (k.angle > 100 || Math.abs(dot(d, arm.across)) < 0.95) continue;
+    // one face is the arm's own, the other the wall it grows from, which looks along the arm
+    const own = Math.abs(dot(k.n1, arm.normal)) > 0.9 ? k.n2 : Math.abs(dot(k.n2, arm.normal)) > 0.9 ? k.n1 : null;
+    if (!own || dot(own, arm.axis) < 0.7) continue;
     const m = [0, 1, 2].map((j) => (k.p0[j] + k.p1[j]) / 2);
     const dist = Math.hypot(m[0] - arm.root[0], m[1] - arm.root[1], m[2] - arm.root[2]);
     if (dist < arm.thickness + 1 && dist < bd) { bd = dist; best = k; }

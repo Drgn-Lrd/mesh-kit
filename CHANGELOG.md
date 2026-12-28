@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (2026-12-28)
+
+- `checks.js`: a latch arm's root counts as sharp only where the arm meets the wall it grows from, and a seam under
+  0.05 mm where two surfaces touch isn't read as a thin wall.
+
 ## 0.9.0 (2026-12-28)
 
 - New `checks.js`, deeper checks on a part as it sits for printing. `checkObject` joins an object's parts (so an inlay
