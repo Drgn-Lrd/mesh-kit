@@ -40,7 +40,7 @@ some-folder/
   BracketForge/
 ```
 
-Each tool's `node tests/run.mjs` then finds the release it loads, such as `../mesh-kit/v0.8.0/`. To try a tool in a browser, serve `some-folder/`
+Each tool's `node tests/run.mjs` then finds the release it loads, such as `../mesh-kit/v0.9.0/`. To try a tool in a browser, serve `some-folder/`
 (not the tool's own folder) and open `/PrintOptimizer/`.
 
 ## Modules (`src/`)
@@ -63,6 +63,7 @@ Each tool's `node tests/run.mjs` then finds the release it loads, such as `../me
 | `fits.js` | The gap table for each filament, pins in holes, and the fit test print |
 | `hardware.js` | Printed bolts, nuts, snap pins and rivets, and bolt joints |
 | `features.js` | The feature library: split a part with a joint, and latches, nut traps, insert pockets and holes at a point |
+| `checks.js` | Deeper checks: thin walls, small posts, sharp inside corners, long bridges and latch arms, with fixes |
 | `model-edit.js` | Swaps one part's mesh in a loaded model, carrying paint across |
 | `plates.js` | Where each build plate of a multi-plate project sits, so one plate can be shown on the bed |
 | `round-trip-check.js` | Compares a model with the same model read back from an export |

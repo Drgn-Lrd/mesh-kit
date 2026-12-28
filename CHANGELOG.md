@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 (2026-12-28)
+
+- New `checks.js`, deeper checks on a part as it sits for printing. `checkObject` joins an object's parts (so an inlay
+  or label part doesn't read as a thin wall) and finds side walls under two nozzle widths and floors under two
+  layers (`thinWalls`, both faces of a wall as one spot, with the open room in front of each side), small posts that
+  wobble and snap (`smallPosts`, by slicing), sharp inside corners (`insideCorners`), flat ceilings wider than the
+  longest bridge (`longBridges`), and snap-fit arms already in the model (`latchArms`: thickness, length, hook, the
+  hook's lead-in angle, whether it stands up). `armStrain` checks the root's stretch against the material.
+- Fixes: `thickenSolid` grows a thin wall to its target on the sides with room, `cornerFiller` rounds a corner (or
+  fills it at 45 degrees under a ceiling), `leadInCutter` slopes a square hook's front, and `rootCorner` finds a
+  sharp arm root to round.
+- `faceDepths`, `buildBvh` and `rayBvh` give fast thickness by ray casting.
+- `overhang.js`: a flat ceiling's width is measured over turns of 2 degrees, so a short bridge isn't read as wider
+  than it is and marked as an overhang.
+
 ## 0.8.0 (2026-12-28)
 
 - New `features.js`, the feature library. `splitPart` cuts a part across x, y or z and joins the halves with loose

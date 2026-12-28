@@ -505,5 +505,61 @@ await test('features: split joints that fit, a hinge that opens, and features at
   for (const x of [hole.solid, latch.solid, block, box]) x.delete();
 });
 
+await test('checks: thin walls, posts, corners, bridges and latch arms', async () => {
+  const { loadManifold } = await import('../src/csg.js');
+  const C = await import('../src/checks.js');
+  const { addFeature } = await import('../src/features.js');
+  const w = await loadManifold();
+  const { Manifold } = w;
+  const box = (/** @type {number[]} */ s, /** @type {number[]} */ t) => Manifold.cube(s).translate(t);
+  const part = Manifold.union([
+    box([60, 40, 4], [0, 0, 0]),
+    box([0.5, 20, 8], [2, 10, 4]), // a 0.5 mm fin
+    box([2, 2, 12], [10, 5, 4]), // a 2 mm post
+    box([3, 30, 10], [20, 5, 4]), // a wall with square inside corners
+    box([3, 30, 14], [40, 5, 4]), box([3, 30, 14], [55, 5, 4]), box([18, 30, 2], [40, 5, 18]), // a 12 mm bridge
+  ]);
+  const arr = (/** @type {any} */ m) => {
+    const g = m.getMesh();
+    const P = new Float32Array((g.vertProperties.length / g.numProp) * 3);
+    for (let i = 0; i < P.length / 3; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = g.vertProperties[i * g.numProp + k];
+    return { positions: P, indices: g.triVerts };
+  };
+  const r = C.checkObject(w, [arr(part)], { nozzle: 0.4, layer: 0.2, bridge: 10, bedZ: 0 });
+  assert(r.thin.length === 1 && r.thin[0].sides.length === 2 && near(r.thin[0].thinnest, 0.5, 1e-3) && r.thin[0].kind === 'side', 'the fin is one thin wall, both sides ' + JSON.stringify(r.thin.map((s) => [s.thinnest, s.sides.length])));
+  assert(r.posts.length === 1 && near(r.posts[0].width, 2, 1e-6) && near(r.posts[0].height, 12, 0.5), 'the post ' + JSON.stringify(r.posts));
+  assert(r.corners.some((k) => k.angle === 90 && near(k.length, 30, 1e-3)), 'square inside corners along the wall');
+  assert(r.bridges.length === 1 && near(r.bridges[0].width, 12, 0.05), 'the 12 mm bridge ' + JSON.stringify(r.bridges.map((b) => b.width)));
+  assert(!C.checkObject(w, [arr(part)], { nozzle: 0.4, layer: 0.2, bridge: 15, bedZ: 0 }).bridges.length, 'a 15 mm limit bridges it');
+  assert(!r.arms.length, 'no latch arms in walls, posts or fins');
+  // fixes
+  const thick = C.thickenSolid(w, r.positions, r.indices, r.thin[0], { bedZ: 0 });
+  const grown = part.add(thick);
+  assert(!C.checkObject(w, [arr(grown)], { nozzle: 0.4, layer: 0.2, bridge: 15, bedZ: 0 }).thin.length, 'thickened past two nozzle widths');
+  const k = /** @type {any} */ (r.corners.find((q) => q.angle === 90 && near(q.length, 30, 1e-3)));
+  const fill = C.cornerFiller(w, k, 2);
+  const added = part.add(fill).volume() - part.volume();
+  assert(added > 25 && added < 30, `a 2 mm round fills about 26 mm3 (${added.toFixed(1)})`);
+  // the feature library's own latch reads back as a good arm with a lead-in and a chamfered root
+  const block = Manifold.cube([40, 30, 20]);
+  const b = arr(block);
+  const lt = addFeature(w, block, b.positions, b.indices, { kind: 'latch', point: [20, 0, 10], normal: [0, -1, 0], material: 'PLA', often: 'sometimes' });
+  const rl = C.checkObject(w, [arr(lt.solid)], { nozzle: 0.4, layer: 0.2, bridge: 10, bedZ: 0 });
+  assert(rl.arms.length === 1, 'finds the latch arm');
+  const a = rl.arms[0];
+  const st = C.armStrain(a, { material: 'PLA', often: 'sometimes', strainTable: { PLA: 0.02 } });
+  assert(near(a.thickness, 1.6, 0.05) && near(a.hook, 1, 0.05) && a.leadIn <= 35 && !a.standsUp && st.ok && !C.rootCorner(a, rl.corners), 'the arm checks out ' + JSON.stringify({ ...a, faces: 0 }));
+  // a square hook gets a lead-in cut
+  const sq = Manifold.union([box([60, 40, 4], [0, 0, 0]), box([1.5, 8, 14], [30, 30, 4]), box([1.2, 8, 1.5], [31.5, 30, 16.5])]);
+  const rs = C.checkObject(w, [arr(sq)], { nozzle: 0.4, layer: 0.2, bridge: 10, bedZ: 0 });
+  const arm = rs.arms[0];
+  assert(arm && arm.leadIn === 90 && arm.standsUp && C.rootCorner(arm, rs.corners), 'square hook, standing up, sharp root');
+  const cut = C.leadInCutter(w, rs.positions, rs.indices, arm);
+  const after = sq.subtract(cut);
+  const ra = C.checkObject(w, [arr(after)], { nozzle: 0.4, layer: 0.2, bridge: 10, bedZ: 0 }).arms[0];
+  assert(ra && ra.leadIn < 60 && near(ra.hook, 1.2, 0.05), 'the lead-in keeps the hook ' + JSON.stringify(ra && ra.leadIn));
+  for (const x of [part, thick, grown, fill, block, lt.solid, sq, cut, after]) x.delete();
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

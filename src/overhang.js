@@ -192,30 +192,23 @@ function markBridges(P, I, cls, angle, nb, limit) {
 }
 
 /**
- * Narrowest width of a patch seen from above (its smaller principal extent).
+ * Narrowest width of a patch seen from above, over turns of 2 degrees (the
+ * principal axes can lean on a patch with few corners, so they read it wide).
  * @param {Float32Array} P
  * @param {Uint32Array} I
  * @param {number[]} faces
  * @returns {number}
  */
 function patchWidth(P, I, faces) {
-  let n = 0, mx = 0, my = 0;
-  for (const f of faces) for (let k = 0; k < 3; k++) { const v = I[f * 3 + k] * 3; mx += P[v]; my += P[v + 1]; n++; }
-  mx /= n; my /= n;
-  let sxx = 0, syy = 0, sxy = 0;
-  for (const f of faces) for (let k = 0; k < 3; k++) {
-    const v = I[f * 3 + k] * 3;
-    const x = P[v] - mx, y = P[v + 1] - my;
-    sxx += x * x; syy += y * y; sxy += x * y;
-  }
-  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const vs = new Set();
+  for (const f of faces) for (let k = 0; k < 3; k++) vs.add(I[f * 3 + k]);
+  const xy = [...vs].map((v) => [P[v * 3], P[v * 3 + 1]]);
   let best = Infinity;
-  for (const t of [th, th + Math.PI / 2]) {
-    const cx = Math.cos(t), cy = Math.sin(t);
+  for (let a = 0; a < 180; a += 2) {
+    const cx = Math.cos((a * Math.PI) / 180), cy = Math.sin((a * Math.PI) / 180);
     let lo = Infinity, hi = -Infinity;
-    for (const f of faces) for (let k = 0; k < 3; k++) {
-      const v = I[f * 3 + k] * 3;
-      const d = P[v] * cx + P[v + 1] * cy;
+    for (const [x, y] of xy) {
+      const d = x * cx + y * cy;
       if (d < lo) lo = d;
       if (d > hi) hi = d;
     }
