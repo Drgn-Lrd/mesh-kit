@@ -452,5 +452,58 @@ await test('hardware: right-hand threads, a nut that runs on its bolt, pins and 
   assert(recommendHardware({ size: 'M6', apart: 'often', load: 'heavy', material: 'PLA' }).pick === 'metal', 'heavy keeps metal');
 });
 
+await test('features: split joints that fit, a hinge that opens, and features at a point', async () => {
+  const { loadManifold } = await import('../src/csg.js');
+  const { splitPart, addFeature, surfaceHit, latchSize, faceThickness, sectionAt } = await import('../src/features.js');
+  const { DEFAULT_GAPS } = await import('../src/fits.js');
+  const w = await loadManifold();
+  const gaps = DEFAULT_GAPS.PLA;
+  const block = w.Manifold.cube([60, 40, 30]);
+  const box = w.Manifold.cube([60, 40, 32.4]).subtract(w.Manifold.cube([55.2, 35.2, 27.6]).translate([2.4, 2.4, 2.4]));
+  const s = sectionAt(w, box, 'z', 26);
+  assert(near(faceThickness(s.cs), 2.4, 0.05), 'a thin wall reads its own thickness, not its corners ' + faceThickness(s.cs));
+  s.part.delete(); s.cs.delete();
+  for (const [part, at, joint] of [[block, 15, 'pins'], [block, 15, 'pegs'], [block, 15, 'dovetail'], [block, 15, 'tongue'], [box, 26, 'tongue'], [box, 26, 'hinge']]) {
+    const r = splitPart(w, part, { axis: 'z', at, joint, gaps, layout: false, side: [0, 1, 0] });
+    const [a, b] = /** @type {any[]} */ (r.halves);
+    const ov = a.intersect(b);
+    assert(ov.volume() < 1e-3, `${joint}: the halves don't overlap (${ov.volume()})`);
+    assert(!r.info.warnings.length, `${joint}: no warnings ${r.info.warnings}`);
+    if (joint === 'dovetail') {
+      const lifted = b.translate([0, 0, 1]);
+      assert(lifted.intersect(a).volume() > 1, 'the dovetail holds the halves together');
+      const slid = b.translate([-1, 0, 0]);
+      assert(slid.intersect(a).volume() < 1e-3, 'and slides out the open end');
+    }
+    if (joint === 'hinge') {
+      for (const ang of [45, 90, 120]) {
+        const open = b.translate([0, -40, -26]).rotate([-ang, 0, 0]).translate([0, 40, 26]);
+        assert(open.intersect(a).volume() < 1e-3, `the hinge opens to ${ang} degrees`);
+      }
+    }
+    a.delete(); b.delete();
+  }
+  const laid = splitPart(w, block, { axis: 'x', at: 30, joint: 'pins', gaps });
+  const lb = laid.solid.boundingBox();
+  assert(laid.info.pieces === 4 && near(lb.min[2], 0, 1e-6) && laid.info.loose[0].count === 2, 'laid out: two halves and two pins on the bed ' + JSON.stringify(laid.info));
+  laid.solid.delete();
+  const g = box.getMesh();
+  const hit = /** @type {{ point: number[], normal: number[] }} */ (surfaceHit(g.vertProperties, g.triVerts, [30, -10, 15], [0, 1, 0]));
+  assert(near(hit.point[1], 0, 1e-6) && near(hit.normal[1], -1, 1e-6), 'a ray finds the front face');
+  const hole = addFeature(w, box, g.vertProperties, g.triVerts, { kind: 'clearance', size: 'M3', point: hit.point, normal: hit.normal });
+  assert(near(hole.info.sizes.wall, 2.4, 0.01) && hole.solid.volume() < box.volume(), 'clearance hole through the wall');
+  const latch = addFeature(w, box, g.vertProperties, g.triVerts, { kind: 'latch', point: hit.point, normal: hit.normal, material: 'PLA', often: 'often' });
+  assert(latch.solid.volume() > box.volume() && latch.solid.decompose().length === box.decompose().length && !latch.info.warnings.length, 'latch arm joins the wall');
+  assert(latchSize({ material: 'PLA', often: 'often', hook: 1, thickness: 1.6 }).length === 14.5, 'latch length from strain');
+  let threw = false;
+  try {
+    addFeature(w, box, g.vertProperties, g.triVerts, { kind: 'insert', size: 'M3', point: hit.point, normal: hit.normal });
+  } catch {
+    threw = true;
+  }
+  assert(threw, 'an insert longer than the wall is refused');
+  for (const x of [hole.solid, latch.solid, block, box]) x.delete();
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

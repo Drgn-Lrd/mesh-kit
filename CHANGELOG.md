@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 (2026-12-28)
+
+- New `features.js`, the feature library. `splitPart` cuts a part across x, y or z and joins the halves with loose
+  pins (sized to the cut face and kept where the holes stay inside both halves), pegs, a dovetail with a stop, a tongue
+  and groove (a lip on a thin wall) or a filament or pin hinge with 45 degree supports under the knuckles, then lays
+  the pieces out cut face down or up, whichever prints best. `addFeature` adds, at a point on a face, a bolt
+  clearance hole, a nut trap (a corner up when sideways, a one-layer skin when facing down), a heat-set insert
+  pocket, a snap-fit latch arm sized by `latchSize` from the material's allowed strain, or a latch window.
+  `surfaceHit`, `raycast` and `wallThickness` find a spot and how thick the wall is there.
+- `csg.js`: `editPart` runs any Manifold change on a part (cut, add or split) and keeps paint on the surface that's
+  left.
+- `hardware.js`: `sitOnFlat` and `alongX` are exported for other builders.
+
 ## 0.7.1 (2026-12-25)
 
 - `hardware.js`: `sizeForHole` takes a `strict` flag, which `boltJoints` uses, so a hinge-pin hole isn't taken for an

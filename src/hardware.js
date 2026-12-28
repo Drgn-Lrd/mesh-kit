@@ -95,7 +95,7 @@ export function rootDiameter(d, pitch) {
  * @param {any} solid deleted
  * @param {number} drop distance of the flat below the axis (the axis is at z = 0)
  */
-function sitOnFlat(wasm, solid, drop) {
+export function sitOnFlat(wasm, solid, drop) {
   const big = wasm.Manifold.cube([1000, 1000, 1000]).translate([-500, -500, -1000 - drop]);
   const cut = solid.subtract(big);
   big.delete();
@@ -118,7 +118,7 @@ function hexPrism(wasm, af, h) {
 }
 
 /** Rotate a solid built along +z to lie along +x. */
-function alongX(wasm, solid) {
+export function alongX(wasm, solid) {
   // z -> x, x -> -z (column-major 4x4)
   const out = solid.transform([0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
   solid.delete();
