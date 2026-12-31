@@ -51,11 +51,19 @@ export function setBuildTransforms(xml, changes) {
   const head = xml.slice(0, b0);
   const tail = xml.slice(end);
   let n = 0;
-  const body = xml.slice(b0, end).replace(/<item\b[^>]*?\/?>/g, (tag) => {
+  // A quoted attribute can contain '>' or text that looks like another attribute.
+  const itemTag = /<item(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+  const body = xml.slice(b0, end).replace(itemTag, (tag) => {
     const m = changes.get(n++);
     if (!m) return tag;
     const value = format12(m);
-    if (/\stransform="[^"]*"/.test(tag)) return tag.replace(/(\stransform=")[^"]*(")/, `$1${value}$2`);
+    let found = false;
+    const edited = tag.replace(/(\stransform\s*=\s*)?("[^"]*"|'[^']*')/g, (attr, prefix, quoted) => {
+      if (!prefix) return attr;
+      found = true;
+      return prefix + quoted[0] + value + quoted[0];
+    });
+    if (found) return edited;
     return tag.replace(/^<item\b/, `<item transform="${value}"`);
   });
   if (n < Math.max(-1, ...changes.keys()) + 1) throw new Error('The 3MF has fewer build items than expected.');

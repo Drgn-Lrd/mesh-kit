@@ -111,6 +111,21 @@ await test('3MF: rewriting a build transform keeps every other entry byte for by
   assert(found, 'rotated vertex present ' + p);
 });
 
+await test('3MF: editing a transform preserves its quotes and spacing without adding a second attribute', () => {
+  const xml = `<model><build>
+    <item objectid="1" transform='1 0 0 0 1 0 0 0 1 10 20 30'/>
+    <item objectid="2" transform = "1 0 0 0 1 0 0 0 1 40 50 60" printable="1"/>
+  </build></model>`;
+  const out = setBuildTransforms(xml, new Map([[0, translation12(1, 2, 3)], [1, translation12(4, 5, 6)]]));
+  assert(out === xml.replace('10 20 30', '1 2 3').replace('40 50 60', '4 5 6'), out);
+});
+
+await test('3MF: quoted part numbers cannot hide or impersonate a transform', () => {
+  const xml = `<model><build><item objectid="1" partnumber='A transform="B" > C' transform="1 0 0 0 1 0 0 0 1 7 8 9"/></build></model>`;
+  const out = setBuildTransforms(xml, new Map([[0, translation12(1, 2, 3)]]));
+  assert(out === xml.replace('7 8 9', '1 2 3'), out);
+});
+
 await test('3MF: an item with no transform gets one added', () => {
   const xml = '<model><build><item objectid="1"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></build></model>';
   const out = setBuildTransforms(xml, new Map([[0, [1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 6, 7]]]));
